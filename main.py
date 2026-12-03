@@ -49,7 +49,9 @@ def load_forecast() -> str:
     return text
 
 
-def check(forecast: str) -> None:
+def check_gate(forecast: str) -> list[str]:
+    """The bounty's own gate: non-blank, within the character limit,
+    and no padding tricks such as a doubled space."""
     problems = []
     if not forecast.strip():
         problems.append("entry is empty or whitespace only")
@@ -57,12 +59,24 @@ def check(forecast: str) -> None:
         problems.append(
             f"entry is {len(forecast)} characters, over the {MAX_CHARS} limit"
         )
+    if "  " in forecast:
+        problems.append("entry contains a double space (padding)")
+    return problems
+
+
+def check_facts(forecast: str) -> list[str]:
     # The judge weighs a definite price for the stated close first:
     # if a later edit drops the date or the dollar price, fail loudly
     # here instead of silently submitting a weaker entry.
-    for fragment in ("December 6 close", "$55,800", "$52,000", "$55,882"):
-        if fragment not in forecast:
-            problems.append(f"entry lost a required fact: {fragment!r}")
+    return [
+        f"entry lost a required fact: {fragment!r}"
+        for fragment in ("December 6 close", "$55,800", "$52,000", "$55,882")
+        if fragment not in forecast
+    ]
+
+
+def check(forecast: str) -> None:
+    problems = check_gate(forecast) + check_facts(forecast)
     if problems:
         raise ValueError("; ".join(problems))
 
